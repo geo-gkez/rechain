@@ -1,0 +1,50 @@
+{
+  "name": "ReChain — E-Waste Blockchain Dev",
+
+  // Node.js 22 LTS as base — covers npm + Vue dev server
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:22",
+
+  // Install Foundry (forge, cast, anvil, chisel) on container build
+  "postCreateCommand": "curl -L https://foundry.paradigm.xyz | bash && $HOME/.foundry/bin/foundryup",
+
+  // Make forge/cast/anvil/chisel available in every terminal session
+  "remoteEnv": {
+    "PATH": "${containerEnv:PATH}:${containerEnv:HOME}/.foundry/bin"
+  },
+
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        // Solidity language support — works with Foundry projects
+        "nomicfoundation.hardhat-solidity",
+        // Security audit view — visualizes access control and call graphs
+        "tintinweb.solidity-visual-auditor",
+        // Vue 3 support
+        "Vue.volar",
+        // Code formatting
+        "esbenp.prettier-vscode",
+        // ESLint for Vue/JS
+        "dbaeumer.vscode-eslint"
+      ],
+      "settings": {
+        "editor.formatOnSave": true,
+        "[solidity]": {
+          "editor.defaultFormatter": "nomicfoundation.hardhat-solidity"
+        }
+      }
+    }
+  },
+
+  // Anvil local node + Vue dev server
+  "forwardPorts": [8545, 5173],
+  "portsAttributes": {
+    "8545": {
+      "label": "Anvil — Local Ethereum Node",
+      "onAutoForward": "silent"
+    },
+    "5173": {
+      "label": "Vue Dev Server",
+      "onAutoForward": "openBrowser"
+    }
+  }
+}
