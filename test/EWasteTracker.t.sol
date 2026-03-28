@@ -11,6 +11,7 @@ contract EWasteTrackerTest is Test {
     function setUp() public {
         // runs before every test
         tracker = new EWasteTracker();
+        tracker.registerUser(makeAddr("mary"), Role.GREEN_POINT);
     }
 
     function test_DeployerIsAdmin() public view {
@@ -37,14 +38,8 @@ contract EWasteTrackerTest is Test {
 
     function test_RegisterNewUser_NonAdmin() public {
         vm.prank(makeAddr("mary")); // simulate call from non-admin
-        
-        vm.expectRevert(
-            abi.encodeWithSelector(
-                EWasteTracker.Unauthorized.selector,
-                makeAddr("mary"),
-                Role.ADMIN
-            )
-        );
+
+        vm.expectRevert(abi.encodeWithSelector(EWasteTracker.Unauthorized.selector, makeAddr("mary"), Role.ADMIN));
 
         tracker.registerUser(makeAddr("james"), Role.USER);
     }
