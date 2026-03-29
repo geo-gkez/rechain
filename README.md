@@ -1,66 +1,100 @@
-## Foundry
+# ReChain - E-Waste Traceability on Ethereum
 
-**Foundry is a blazing fast, portable and modular toolkit for Ethereum application development written in Rust.**
+Blockchain-based system for tracking electronic waste from disposal to recycling. Built with Solidity smart contracts and a Vue 3 frontend.
 
-Foundry consists of:
+**Course:** Advanced Cryptographic and Security Technologies
 
-- **Forge**: Ethereum testing framework (like Truffle, Hardhat and DappTools).
-- **Cast**: Swiss army knife for interacting with EVM smart contracts, sending transactions and getting chain data.
-- **Anvil**: Local Ethereum node, akin to Ganache, Hardhat Network.
-- **Chisel**: Fast, utilitarian, and verbose solidity REPL.
+## Architecture
 
-## Documentation
+A single Solidity contract (`src/EWasteTracker.sol`) handles all logic: user registration, device registration, and the full device lifecycle. The contract deployer becomes the first Admin.
 
-https://book.getfoundry.sh/
+**Six roles:** Admin, User (citizen), Green Point (collection), Transporter, Recycling Unit, Environmental Controller (auditor).
 
-## Usage
+**Device lifecycle:** `REGISTERED -> COLLECTED -> IN_TRANSIT -> PROCESSED`
 
-### Build
+Each state transition enforces the correct caller role and the correct current device state. All transitions are recorded as events on-chain for a permanent audit trail.
 
-```shell
-$ forge build
+See [`docs/rechain-system-design.md`](docs/rechain-system-design.md) for the full design document.
+
+## Prerequisites
+
+- [Foundry](https://book.getfoundry.sh/getting-started/installation) (forge, cast, anvil)
+- [Node.js](https://nodejs.org/) >= 20
+- [MetaMask](https://metamask.io/) browser extension
+
+## Quick Start
+
+### 1. Build and test the contract
+
+```bash
+forge build
+forge test
 ```
 
-### Test
+### 2. Start a local Ethereum node
 
-```shell
-$ forge test
+```bash
+anvil
 ```
 
-### Format
+Anvil prints 10 test accounts with private keys. Account #0 becomes the contract Admin.
 
-```shell
-$ forge fmt
+### 3. Deploy the contract
+
+```bash
+forge script script/Deploy.s.sol \
+  --rpc-url http://localhost:8545 \
+  --broadcast \
+  --private-key 0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80
 ```
 
-### Gas Snapshots
+Note the deployed contract address from the output.
 
-```shell
-$ forge snapshot
+### 4. Configure and start the frontend
+
+```bash
+cd frontend
+cp .env.example .env
+# Edit .env and set VITE_CONTRACT_ADDRESS to the deployed address
+npm install
+npm run dev
 ```
 
-### Anvil
+The app runs at `http://localhost:5173`.
 
-```shell
-$ anvil
+### 5. Connect MetaMask
+
+- Import Anvil test accounts using the private keys printed by `anvil`
+- Account #0 is the Admin -- use it to register other accounts with their roles
+- Switch between accounts in MetaMask to test different roles
+
+## Commands
+
+| Command | Purpose |
+|---|---|
+| `forge build` | Compile the contract |
+| `forge test` | Run all tests |
+| `forge test -vvv` | Run tests with full trace output |
+| `forge fmt` | Format Solidity code |
+| `cast call <addr> "getUser(address)" <user> --rpc-url http://localhost:8545` | Query a user |
+| `cast call <addr> "getDevice(string)" "SN123" --rpc-url http://localhost:8545` | Query a device |
+
+## Project Structure
+
 ```
-
-### Deploy
-
-```shell
-$ forge script script/Counter.s.sol:CounterScript --rpc-url <your_rpc_url> --private-key <your_private_key>
-```
-
-### Cast
-
-```shell
-$ cast <subcommand>
-```
-
-### Help
-
-```shell
-$ forge --help
-$ anvil --help
-$ cast --help
+src/
+  EWasteTracker.sol    # Main contract
+  DataTypes.sol        # Enums and structs
+test/
+  EWasteTracker.t.sol  # Forge tests
+script/
+  Deploy.s.sol         # Deployment script
+frontend/
+  src/
+    App.vue            # Main app with role-based navigation
+    stores/wallet.js   # MetaMask + ethers.js integration
+    composables/       # useUserRole composable
+    views/             # Role-specific views
+docs/
+  rechain-system-design.md  # Full system design document
 ```

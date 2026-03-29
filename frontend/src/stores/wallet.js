@@ -3,11 +3,12 @@ import { defineStore } from 'pinia'
 import { BrowserProvider, Contract } from 'ethers'
 import { ABI } from '@/contracts/abi.js'
 
-// Anvil's default local network — add this to MetaMask once, then it persists.
-const ANVIL_NETWORK = {
-  chainId: '0x7A69', // 31337 decimal
-  chainName: 'Anvil Local',
-  rpcUrls: ['http://localhost:8545'],
+// Network configuration — reads from .env so the same code works for
+// Anvil (local), Sepolia (testnet), or any other EVM chain.
+const NETWORK = {
+  chainId: import.meta.env.VITE_CHAIN_ID || '0x7A69',
+  chainName: import.meta.env.VITE_CHAIN_NAME || 'Anvil Local',
+  rpcUrls: [import.meta.env.VITE_RPC_URL || 'http://localhost:8545'],
   nativeCurrency: { name: 'Ether', symbol: 'ETH', decimals: 18 },
 }
 
@@ -29,7 +30,7 @@ export const useWalletStore = defineStore('wallet', () => {
   async function connect() {
     error.value = null
     if (!window.ethereum) {
-      error.value = 'MetaMask is not installed. Install it from metamask.io.'
+      error.value = 'No Ethereum wallet detected. Install MetaMask or another EIP-1193 compatible wallet.'
       return
     }
 
@@ -43,18 +44,18 @@ export const useWalletStore = defineStore('wallet', () => {
       // 1. Ask MetaMask for the user's accounts.
       const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' })
 
-      // 2. Switch to Anvil. If it's not in MetaMask yet, add it.
+      // 2. Switch to the target chain. If it's not in MetaMask yet, add it.
       try {
         await window.ethereum.request({
           method: 'wallet_switchEthereumChain',
-          params: [{ chainId: ANVIL_NETWORK.chainId }],
+          params: [{ chainId: NETWORK.chainId }],
         })
       } catch (switchError) {
         if (switchError.code === 4902) {
           // Chain not yet known to this MetaMask — add it.
           await window.ethereum.request({
             method: 'wallet_addEthereumChain',
-            params: [ANVIL_NETWORK],
+            params: [NETWORK],
           })
         } else {
           throw switchError
