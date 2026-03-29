@@ -48,5 +48,5 @@ Single contract (`src/EWasteTracker.sol`) handles all logic: user registration, 
 
 - `forge test` must pass before touching the Vue frontend
 - `forge fmt` before every commit — CI runs `forge fmt --check` and will fail if unformatted
-- Every state-changing function must use both `onlyRole` and `inState` modifiers
+- Every state-changing function must use `onlyRole` modifier; lifecycle transitions use `_requireState()` internally
 - Never add personal data fields to on-chain structs
