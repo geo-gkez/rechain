@@ -165,4 +165,14 @@ contract EWasteTracker {
             revert InvalidState(currentState, nextState);
         }
     }
+
+    function pickupDevice(string memory serialNumber) external onlyRole(Role.TRANSPORTER) {
+        Device storage device = _getDeviceBy(serialNumber);
+        LifecycleState nextState = LifecycleState.IN_TRANSIT;
+
+        _requireState(device.lifecycleState, nextState);
+
+        device.currentCustodian = msg.sender;
+        device.lifecycleState = nextState;
+    }
 }

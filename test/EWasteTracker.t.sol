@@ -75,11 +75,8 @@ contract EWasteTrackerTest is Test {
     }
 
     function test_RegisterDevice() public {
-        vm.prank(makeAddr("laura_from_set_up")); // simulate call from user role
         string memory serialNumber = "SN123456";
-        tracker.registerDevice(serialNumber, Category.MOBILE, RiskLevel.LOW, Condition.FUNCTIONAL);
-
-        Device memory device = tracker.getDevice(serialNumber);
+        Device memory device = _registerDevice(serialNumber);
 
         assertEq(device.deviceId, 1);
         assertEq(device.serialNumber, serialNumber);
@@ -90,9 +87,8 @@ contract EWasteTrackerTest is Test {
     }
 
     function test_RegisterDevice_DuplicateSerialNumber() public {
-        vm.prank(makeAddr("laura_from_set_up"));
-        string memory serialNumber = "SN123456";
-        tracker.registerDevice(serialNumber, Category.MOBILE, RiskLevel.LOW, Condition.FUNCTIONAL);
+        string memory serialNumber = "SN123456789";
+        _registerDevice(serialNumber);
 
         vm.prank(makeAddr("laura_from_set_up"));
         vm.expectRevert(abi.encodeWithSelector(EWasteTracker.DuplicateDevice.selector, serialNumber));
@@ -134,9 +130,8 @@ contract EWasteTrackerTest is Test {
     }
 
     function test_CollectDevice() public {
-        vm.prank(makeAddr("laura_from_set_up"));
         string memory serialNumber = "SN123456";
-        tracker.registerDevice(serialNumber, Category.MOBILE, RiskLevel.LOW, Condition.FUNCTIONAL);
+        _registerDevice(serialNumber);
 
         vm.prank(makeAddr("mary_from_set_up"));
         tracker.collectDevice(serialNumber);
@@ -146,9 +141,8 @@ contract EWasteTrackerTest is Test {
     }
 
     function test_CollectDevice_NotGreenPoint() public {
-        vm.prank(makeAddr("laura_from_set_up"));
-        string memory serialNumber = "SN123456";
-        tracker.registerDevice(serialNumber, Category.MOBILE, RiskLevel.LOW, Condition.FUNCTIONAL);
+        string memory serialNumber = "SN6";
+        _registerDevice(serialNumber);
 
         vm.prank(makeAddr("laura_from_set_up")); // simulate call from non-green point role
 
@@ -157,12 +151,11 @@ contract EWasteTrackerTest is Test {
         );
 
         tracker.collectDevice(serialNumber);
-    }   
+    }
 
     function test_CollectDevice_WrongState() public {
-        vm.prank(makeAddr("laura_from_set_up"));
-        string memory serialNumber = "SN123456";
-        tracker.registerDevice(serialNumber, Category.MOBILE, RiskLevel.LOW, Condition.FUNCTIONAL);
+        string memory serialNumber = "SN12345AA6";
+        _registerDevice(serialNumber);
 
         vm.prank(makeAddr("mary_from_set_up"));
         tracker.collectDevice(serialNumber); // first collection - valid
@@ -176,5 +169,28 @@ contract EWasteTrackerTest is Test {
             )
         );
         tracker.collectDevice(serialNumber); // second collection - invalid state transition
+    }
+
+    function test_PickupDevice() public {
+        string memory serialNumber = "AAA3";
+        _registerDevice(serialNumber);
+
+        vm.prank(makeAddr("mary_from_set_up"));
+        tracker.collectDevice(serialNumber);
+
+        vm.prank(makeAddr("tom_from_set_up"));
+        tracker.pickupDevice(serialNumber);
+
+        Device memory device = tracker.getDevice(serialNumber);
+        assertEq(uint256(device.lifecycleState), uint256(LifecycleState.IN_TRANSIT));
+        assertEq(device.currentCustodian, makeAddr("tom_from_set_up"));
+        assertEq(device.designatedRecycler, makeAddr("rachel_from_set_up"));
+    }
+
+    function _registerDevice(string memory serialNumber) private returns (Device memory) {
+        vm.prank(makeAddr("laura_from_set_up")); // simulate call from user role
+        tracker.registerDevice(serialNumber, Category.MOBILE, RiskLevel.LOW, Condition.FUNCTIONAL);
+
+        return tracker.getDevice(serialNumber);
     }
 }
