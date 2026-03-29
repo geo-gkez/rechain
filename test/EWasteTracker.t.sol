@@ -158,4 +158,23 @@ contract EWasteTrackerTest is Test {
 
         tracker.collectDevice(serialNumber);
     }   
+
+    function test_CollectDevice_WrongState() public {
+        vm.prank(makeAddr("laura_from_set_up"));
+        string memory serialNumber = "SN123456";
+        tracker.registerDevice(serialNumber, Category.MOBILE, RiskLevel.LOW, Condition.FUNCTIONAL);
+
+        vm.prank(makeAddr("mary_from_set_up"));
+        tracker.collectDevice(serialNumber); // first collection - valid
+
+        vm.prank(makeAddr("mary_from_set_up"));
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                EWasteTracker.InvalidState.selector,
+                uint256(LifecycleState.COLLECTED),
+                uint256(LifecycleState.COLLECTED)
+            )
+        );
+        tracker.collectDevice(serialNumber); // second collection - invalid state transition
+    }
 }

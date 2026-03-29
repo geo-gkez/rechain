@@ -150,12 +150,12 @@ contract EWasteTracker {
 
     function collectDevice(string memory serialNumber) external onlyRole(Role.GREEN_POINT) {
         Device storage device = _getDeviceBy(serialNumber);
-        LifecycleState currentState = LifecycleState.COLLECTED;
+        LifecycleState nextState = LifecycleState.COLLECTED;
 
-        _requireState(device.lifecycleState, currentState);
+        _requireState(device.lifecycleState, nextState);
 
         device.currentCustodian = msg.sender;
-        device.lifecycleState = currentState;
+        device.lifecycleState = nextState;
 
         emit DeviceCollected(device.deviceId, msg.sender);
     }
