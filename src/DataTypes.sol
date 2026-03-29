@@ -15,8 +15,8 @@ enum Role {
 struct User {
     address ethAddress;
     Role role;
-    uint256 registeredAt;
     bool isActive;
+    uint256 registeredAt;
 }
 
 enum Category {
@@ -62,13 +62,13 @@ struct Device {
     RiskLevel risk;
     Condition condition;
     LifecycleState lifecycleState;
+    /// @dev Set by Recycling Unit after processing. Defaults to NONE (the zero value) when the device is first registered.
+    ProcessingOutcome processing;
     /// @dev Set once the device is registered, never changes
     address originalOwner;
     address currentCustodian;
     /// @dev Set by Transporter at pickup — which Recycling Unit receives it for processing, may be zero address if not yet assigned
     address designatedRecycler;
     uint256 disposalAt;
-    /// @dev Set by Recycling Unit after processing. Defaults to NONE (the zero value) when the device is first registered.
-    ProcessingOutcome processing;
 }
 
