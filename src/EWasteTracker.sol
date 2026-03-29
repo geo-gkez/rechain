@@ -1,21 +1,59 @@
 // SPDX-License-Identifier: MIT
 pragma solidity 0.8.28;
 
-import {User, Role} from "./DataTypes.sol";
+import {User, Device, Role, Category, RiskLevel, Condition, LifecycleState, ProcessingOutcome} from "./DataTypes.sol";
 
 contract EWasteTracker {
     mapping(address => User) public users;
+    mapping(uint256 => Device) public devices;
+    mapping(bytes32 => uint256) public serialNumberToDeviceId;
+
+    uint256 private _nextDeviceId;
 
     event UserRegistered(address indexed userAddress, Role role, uint256 registeredAt);
+
+    event DeviceRegistered(uint256 indexed deviceId, address indexed originalOwner, string serialNumber);
 
     error ZeroAddress();
     error AlreadyRegistered(address userAddress);
     error NotRegistered(address userAddress);
     error Unauthorized(address caller, Role required);
+    error DeviceNotFound(string serialNumber);
+    error DuplicateDevice(string serialNumber);
+    error InvalidSerialNumber(string serialNumber);
 
     modifier onlyRole(Role required) {
         _onlyRole(required);
         _;
+    }
+
+    modifier uniqueDevice(string memory serialNumber) {
+        _uniqueDevice(serialNumber);
+        _;
+    }
+
+    function _uniqueDevice(string memory serialNumber) internal view {
+        bytes32 hash = _serialHash(serialNumber);
+        if (serialNumberToDeviceId[hash] != 0) {
+            revert DuplicateDevice(serialNumber);
+        }
+    }
+
+    function _serialHash(string memory serialNumber) internal pure returns (bytes32 hash) {
+        assembly {
+            hash := keccak256(add(serialNumber, 0x20), mload(serialNumber))
+        }
+    }
+
+    modifier nonEmptySerial(string memory serialNumber) {
+        _nonEmptySerial(serialNumber);
+        _;
+    }
+
+    function _nonEmptySerial(string memory serialNumber) internal pure {
+        if (bytes(serialNumber).length == 0) {
+            revert InvalidSerialNumber(serialNumber);
+        }
     }
 
     function _onlyRole(Role required) internal view {
@@ -63,5 +101,40 @@ contract EWasteTracker {
         }
 
         users[userAddress].isActive = false;
+    }
+
+    function registerDevice(string memory serialNumber, Category category, RiskLevel riskLevel, Condition condition)
+        external
+        onlyRole(Role.USER)
+        nonEmptySerial(serialNumber)
+        uniqueDevice(serialNumber)
+    {
+        uint256 deviceId = ++_nextDeviceId;
+
+        devices[deviceId] = Device({
+            deviceId: deviceId,
+            serialNumber: serialNumber,
+            category: category,
+            risk: riskLevel,
+            lifecycleState: LifecycleState.REGISTERED,
+            originalOwner: msg.sender,
+            currentCustodian: msg.sender,
+            designatedRecycler: address(0),
+            condition: condition,
+            disposalAt: block.timestamp,
+            processing: ProcessingOutcome.NONE
+        });
+
+        serialNumberToDeviceId[_serialHash(serialNumber)] = deviceId;
+
+        emit DeviceRegistered(deviceId, msg.sender, serialNumber);
+    }
+
+    function getDevice(string memory serialNumber) external view nonEmptySerial(serialNumber) returns (Device memory) {
+        uint256 deviceId = serialNumberToDeviceId[_serialHash(serialNumber)];
+        if (deviceId == 0) {
+            revert DeviceNotFound(serialNumber);
+        }
+        return devices[deviceId];
     }
 }

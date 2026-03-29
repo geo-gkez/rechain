@@ -3,7 +3,7 @@ pragma solidity 0.8.28;
 
 import {Test} from "forge-std/Test.sol";
 import {EWasteTracker} from "../src/EWasteTracker.sol";
-import {User, Role} from "../src/DataTypes.sol";
+import {User, Device, Role, Category, RiskLevel, Condition} from "../src/DataTypes.sol";
 
 contract EWasteTrackerTest is Test {
     EWasteTracker tracker;
@@ -11,7 +11,8 @@ contract EWasteTrackerTest is Test {
     function setUp() public {
         // runs before every test
         tracker = new EWasteTracker();
-        tracker.registerUser(makeAddr("mary"), Role.GREEN_POINT);
+        tracker.registerUser(makeAddr("mary_from_set_up"), Role.GREEN_POINT);
+        tracker.registerUser(makeAddr("laura_from_set_up"), Role.USER);
     }
 
     function test_DeployerIsAdmin() public view {
@@ -37,9 +38,11 @@ contract EWasteTrackerTest is Test {
     }
 
     function test_RegisterNewUser_NonAdmin() public {
-        vm.prank(makeAddr("mary")); // simulate call from non-admin
+        vm.prank(makeAddr("mary_from_set_up")); // simulate call from non-admin
 
-        vm.expectRevert(abi.encodeWithSelector(EWasteTracker.Unauthorized.selector, makeAddr("mary"), Role.ADMIN));
+        vm.expectRevert(
+            abi.encodeWithSelector(EWasteTracker.Unauthorized.selector, makeAddr("mary_from_set_up"), Role.ADMIN)
+        );
 
         tracker.registerUser(makeAddr("james"), Role.USER);
     }
@@ -57,5 +60,64 @@ contract EWasteTrackerTest is Test {
     function test_DeactivateNotRegisterUser() public {
         vm.expectRevert(abi.encodeWithSelector(EWasteTracker.NotRegistered.selector, makeAddr("bob")));
         tracker.deactivateUser(makeAddr("bob"));
+    }
+
+    function test_RegisterDevice() public {
+        vm.prank(makeAddr("laura_from_set_up")); // simulate call from user role
+        string memory serialNumber = "SN123456";
+        tracker.registerDevice(serialNumber, Category.MOBILE, RiskLevel.LOW, Condition.FUNCTIONAL);
+
+        Device memory device = tracker.getDevice(serialNumber);
+
+        assertEq(device.deviceId, 1);
+        assertEq(device.serialNumber, serialNumber);
+        assertEq(uint256(device.category), uint256(Category.MOBILE));
+        assertEq(uint256(device.risk), uint256(RiskLevel.LOW));
+        assertEq(uint256(device.condition), uint256(Condition.FUNCTIONAL));
+        assertEq(device.originalOwner, makeAddr("laura_from_set_up"));
+    }
+
+    function test_RegisterDevice_DuplicateSerialNumber() public {
+        vm.prank(makeAddr("laura_from_set_up"));
+        string memory serialNumber = "SN123456";
+        tracker.registerDevice(serialNumber, Category.MOBILE, RiskLevel.LOW, Condition.FUNCTIONAL);
+
+        vm.prank(makeAddr("laura_from_set_up"));
+        vm.expectRevert(abi.encodeWithSelector(EWasteTracker.DuplicateDevice.selector, serialNumber));
+        tracker.registerDevice(serialNumber, Category.LAPTOP, RiskLevel.MEDIUM, Condition.DAMAGED);
+    }
+
+    function test_RegisterDevice_NonUser() public {
+        vm.prank(makeAddr("mary_from_set_up")); // simulate call from non-user role
+
+        vm.expectRevert(
+            abi.encodeWithSelector(EWasteTracker.Unauthorized.selector, makeAddr("mary_from_set_up"), Role.USER)
+        );
+
+        tracker.registerDevice("SN654321", Category.TABLET, RiskLevel.HIGH, Condition.HAZARDOUS);
+    }
+
+    function test_RegisterDevice_NonRegisterUser() public {
+        vm.prank(makeAddr("unregistered_user")); // simulate call from unregistered user
+
+        vm.expectRevert(
+            abi.encodeWithSelector(EWasteTracker.Unauthorized.selector, makeAddr("unregistered_user"), Role.USER)
+        );
+
+        tracker.registerDevice("SN654321", Category.TABLET, RiskLevel.HIGH, Condition.HAZARDOUS);
+    }
+
+    function test_RegisterDevice_EmptySerialNumber() public {
+        vm.prank(makeAddr("laura_from_set_up")); // simulate call from user role
+
+        string memory emptySerial = "";
+
+        vm.expectRevert(abi.encodeWithSelector(EWasteTracker.InvalidSerialNumber.selector, emptySerial));
+        tracker.registerDevice(emptySerial, Category.OTHER, RiskLevel.MEDIUM, Condition.DAMAGED);
+    }
+
+    function test_DeviceNotFound() public {
+        vm.expectRevert(abi.encodeWithSelector(EWasteTracker.DeviceNotFound.selector, "SN000000"));
+        tracker.getDevice("SN000000");
     }
 }
