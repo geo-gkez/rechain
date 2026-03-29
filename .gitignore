@@ -10,8 +10,11 @@ out/
 # Docs
 docs/
 
-# Dotenv file
+# Dotenv file — never commit real values
 .env
+.env.*
+!.env.example
+!frontend/.env.example
 
 # Logs
 logs
@@ -44,8 +47,8 @@ coverage
 .eslintcache
 
 # Cypress
-/cypress/videos/
-/cypress/screenshots/
+frontend/cypress/videos/
+frontend/cypress/screenshots/
 
 # Vitest
 __screenshots__/

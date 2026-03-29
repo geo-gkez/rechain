@@ -1,85 +1,72 @@
 <script setup>
-import { RouterLink, RouterView } from 'vue-router'
-import HelloWorld from './components/HelloWorld.vue'
+import { computed } from 'vue'
+import { useWalletStore } from '@/stores/wallet.js'
+import { useUserRole, Role } from '@/composables/useUserRole.js'
+
+const wallet = useWalletStore()
+const { role, roleLabel } = useUserRole()
+
+const navItems = [
+  { to: '/',                label: 'Home',            icon: 'mdi-home',              role: null },
+  { to: '/admin',           label: 'Admin',           icon: 'mdi-shield-account',    role: Role.ADMIN },
+  { to: '/register-device', label: 'Register Device', icon: 'mdi-plus-box',          role: Role.USER },
+  { to: '/my-devices',      label: 'My Devices',      icon: 'mdi-devices',           role: Role.USER },
+  { to: '/collect',         label: 'Collect',         icon: 'mdi-recycle',           role: Role.GREEN_POINT },
+  { to: '/pickup',          label: 'Pickup',          icon: 'mdi-truck',             role: Role.TRANSPORTER },
+  { to: '/process',         label: 'Process',         icon: 'mdi-cog',               role: Role.RECYCLING_UNIT },
+  { to: '/search',          label: 'Audit Search',    icon: 'mdi-magnify',           role: Role.ENV_CONTROLLER },
+]
+
+const visibleNav = computed(() =>
+  navItems.filter(item => item.role === null || item.role === role.value)
+)
+
+function shortAddr(addr) {
+  return addr.slice(0, 6) + '…' + addr.slice(-4)
+}
 </script>
 
 <template>
-  <header>
-    <img alt="Vue logo" class="logo" src="@/assets/logo.svg" width="125" height="125" />
+  <v-app>
+    <v-app-bar color="primary" elevation="2">
+      <v-app-bar-title>
+        <v-icon icon="mdi-recycle" class="mr-1" />
+        ReChain
+      </v-app-bar-title>
 
-    <div class="wrapper">
-      <HelloWorld msg="You did it!" />
+      <template v-for="item in visibleNav" :key="item.to">
+        <v-btn
+          :prepend-icon="item.icon"
+          :to="item.to"
+          variant="text"
+          class="text-white"
+        >{{ item.label }}</v-btn>
+      </template>
 
-      <nav>
-        <RouterLink to="/">Home</RouterLink>
-        <RouterLink to="/about">About</RouterLink>
-      </nav>
-    </div>
-  </header>
+      <v-spacer />
 
-  <RouterView />
+      <template v-if="wallet.isConnected">
+        <v-chip color="white" variant="tonal" class="mr-2">{{ roleLabel }}</v-chip>
+        <v-chip color="white" variant="outlined" class="mr-2" prepend-icon="mdi-ethereum">
+          {{ shortAddr(wallet.account) }}
+        </v-chip>
+        <v-btn variant="outlined" color="white" @click="wallet.disconnect">Disconnect</v-btn>
+      </template>
+      <v-btn v-else color="white" variant="flat" @click="wallet.connect">Connect Wallet</v-btn>
+    </v-app-bar>
+
+    <v-main>
+      <v-alert
+        v-if="wallet.error"
+        type="error"
+        closable
+        class="ma-4"
+      >{{ wallet.error }}</v-alert>
+
+      <v-container style="max-width: 900px;">
+        <RouterView />
+      </v-container>
+    </v-main>
+  </v-app>
 </template>
 
-<style scoped>
-header {
-  line-height: 1.5;
-  max-height: 100vh;
-}
-
-.logo {
-  display: block;
-  margin: 0 auto 2rem;
-}
-
-nav {
-  width: 100%;
-  font-size: 12px;
-  text-align: center;
-  margin-top: 2rem;
-}
-
-nav a.router-link-exact-active {
-  color: var(--color-text);
-}
-
-nav a.router-link-exact-active:hover {
-  background-color: transparent;
-}
-
-nav a {
-  display: inline-block;
-  padding: 0 1rem;
-  border-left: 1px solid var(--color-border);
-}
-
-nav a:first-of-type {
-  border: 0;
-}
-
-@media (min-width: 1024px) {
-  header {
-    display: flex;
-    place-items: center;
-    padding-right: calc(var(--section-gap) / 2);
-  }
-
-  .logo {
-    margin: 0 2rem 0 0;
-  }
-
-  header .wrapper {
-    display: flex;
-    place-items: flex-start;
-    flex-wrap: wrap;
-  }
-
-  nav {
-    text-align: left;
-    margin-left: -1rem;
-    font-size: 1rem;
-
-    padding: 1rem 0;
-    margin-top: 1rem;
-  }
-}
-</style>
