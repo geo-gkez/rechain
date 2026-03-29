@@ -26,6 +26,9 @@ contract EWasteTracker {
     error DuplicateDevice(string serialNumber);
     error InvalidSerialNumber(string serialNumber);
     error InvalidState(LifecycleState current, LifecycleState expected);
+    error InvalidProcessingOutcome(ProcessingOutcome outcome);
+    error NotDesignatedRecycler(address caller, address designatedRecycler);
+    error NotOriginalOwner(address caller);
 
     modifier onlyRole(Role required) {
         _onlyRole(required);
@@ -55,17 +58,17 @@ contract EWasteTracker {
         _;
     }
 
-    modifier nonEmptyAddress(address checkAddresss) {
-        _nonEmptyAddress(checkAddresss);
+    modifier nonEmptyAddress(address checkAddress) {
+        _nonEmptyAddress(checkAddress);
         _;
     }
 
-    modifier nonRegisteredtUser(address userAddress) {
-        _nonRegisteredtUser(userAddress);
+    modifier registeredUser(address userAddress) {
+        _registeredUser(userAddress);
         _;
     }
 
-    function _nonRegisteredtUser(address userAddress) internal view {
+    function _registeredUser(address userAddress) internal view {
         if (users[userAddress].ethAddress == address(0)) {
             revert NotRegistered(userAddress);
         }
@@ -86,6 +89,12 @@ contract EWasteTracker {
     function _onlyRole(Role required) internal view {
         if (!users[msg.sender].isActive || users[msg.sender].role != required) {
             revert Unauthorized(msg.sender, required);
+        }
+    }
+
+    function _requireRole(address userAddress, Role required) internal view {
+        if (!users[userAddress].isActive || users[userAddress].role != required) {
+            revert Unauthorized(userAddress, required);
         }
     }
 
@@ -121,7 +130,7 @@ contract EWasteTracker {
         return users[userAddress];
     }
 
-    function deactivateUser(address userAddress) external onlyRole(Role.ADMIN) nonRegisteredtUser(userAddress) {
+    function deactivateUser(address userAddress) external onlyRole(Role.ADMIN) registeredUser(userAddress) {
         users[userAddress].isActive = false;
     }
 
@@ -153,7 +162,23 @@ contract EWasteTracker {
         emit DeviceRegistered(deviceId, msg.sender);
     }
 
-    function getDevice(string memory serialNumber) external view nonEmptySerial(serialNumber) returns (Device memory) {
+    function removeDevice(string memory serialNumber) external onlyRole(Role.USER) nonEmptySerial(serialNumber) {
+        Device storage device = _getDeviceBy(serialNumber);
+        if (msg.sender != device.originalOwner) {
+            revert NotOriginalOwner(msg.sender);
+        }
+
+        if (device.lifecycleState != LifecycleState.REGISTERED) {
+            revert InvalidState(device.lifecycleState, LifecycleState.REGISTERED);
+        }
+
+        delete serialNumberToDeviceId[_serialHash(serialNumber)];
+        delete devices[device.deviceId];
+
+        emit DeviceRemoved(device.deviceId, msg.sender);
+    }
+
+    function getDevice(string memory serialNumber) external view returns (Device memory) {
         return _getDeviceBy(serialNumber);
     }
 
@@ -192,12 +217,13 @@ contract EWasteTracker {
         external
         onlyRole(Role.TRANSPORTER)
         nonEmptyAddress(designatedRecycler)
-        nonRegisteredtUser(designatedRecycler)
+        registeredUser(designatedRecycler)
     {
         Device storage device = _getDeviceBy(serialNumber);
         LifecycleState nextState = LifecycleState.IN_TRANSIT;
 
         _requireState(device.lifecycleState, nextState);
+        _requireRole(designatedRecycler, Role.RECYCLING_UNIT);
 
         device.currentCustodian = msg.sender;
         device.lifecycleState = nextState;
@@ -210,7 +236,15 @@ contract EWasteTracker {
         external
         onlyRole(Role.RECYCLING_UNIT)
     {
+        if (processingOutcome == ProcessingOutcome.NONE) {
+            revert InvalidProcessingOutcome(processingOutcome);
+        }
+
         Device storage device = _getDeviceBy(serialNumber);
+        if (msg.sender != device.designatedRecycler) {
+            revert NotDesignatedRecycler(msg.sender, device.designatedRecycler);
+        }
+
         LifecycleState nextState = LifecycleState.PROCESSED;
 
         _requireState(device.lifecycleState, nextState);

@@ -86,6 +86,35 @@ contract EWasteTrackerTest is Test {
         assertEq(device.originalOwner, makeAddr("laura_from_set_up"));
     }
 
+    function test_RemoveDevice() public {
+        string memory serialNumber = "SN123456";
+        Device memory device = _registerDevice(serialNumber);
+
+        vm.prank(device.originalOwner);
+        tracker.removeDevice(serialNumber);
+
+        vm.expectRevert(abi.encodeWithSelector(EWasteTracker.DeviceNotFound.selector, serialNumber));
+        tracker.getDevice(serialNumber);
+    }
+
+    function test_RemoveDevice_AfterCollection() public {
+        string memory serialNumber = "SN123456";
+        Device memory device = _registerDevice(serialNumber);
+
+        vm.prank(makeAddr("mary_from_set_up"));
+        tracker.collectDevice(serialNumber);
+
+        vm.prank(device.originalOwner);
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                EWasteTracker.InvalidState.selector,
+                uint256(LifecycleState.COLLECTED),
+                uint256(LifecycleState.REGISTERED)
+            )
+        );
+        tracker.removeDevice(serialNumber);
+    }
+
     function test_RegisterDevice_DuplicateSerialNumber() public {
         string memory serialNumber = "SN123456789";
         _registerDevice(serialNumber);
@@ -226,12 +255,27 @@ contract EWasteTrackerTest is Test {
         vm.prank(makeAddr("tom_from_set_up"));
 
         vm.expectRevert(
-            abi.encodeWithSelector(
-                EWasteTracker.NotRegistered.selector, makeAddr("non_registered_recycler"), Role.RECYCLING_UNIT
-            )
+            abi.encodeWithSelector(EWasteTracker.NotRegistered.selector, makeAddr("non_registered_recycler"))
         );
 
         tracker.pickupDevice(serialNumber, makeAddr("non_registered_recycler"));
+    }
+
+    function test_PickupDevice_InvalidDesignatedRecyclerRole() public {
+        string memory serialNumber = "AAA6B";
+        _registerDevice(serialNumber);
+
+        vm.prank(makeAddr("mary_from_set_up"));
+        tracker.collectDevice(serialNumber);
+
+        vm.prank(makeAddr("tom_from_set_up"));
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                EWasteTracker.Unauthorized.selector, makeAddr("emma_from_set_up"), Role.RECYCLING_UNIT
+            )
+        );
+
+        tracker.pickupDevice(serialNumber, makeAddr("emma_from_set_up"));
     }
 
     function test_ProcessDevice() public {
@@ -251,6 +295,41 @@ contract EWasteTrackerTest is Test {
         assertEq(uint256(device.lifecycleState), uint256(LifecycleState.PROCESSED));
         assertEq(device.currentCustodian, makeAddr("rachel_from_set_up"));
         assertEq(uint256(device.processing), uint256(ProcessingOutcome.RECYCLED));
+    }
+
+    function test_ProcessDevice_NotDesignatedRecycler() public {
+        string memory serialNumber = "AAA8";
+        _registerDevice(serialNumber);
+        tracker.registerUser(makeAddr("olivia"), Role.RECYCLING_UNIT);
+
+        vm.prank(makeAddr("mary_from_set_up"));
+        tracker.collectDevice(serialNumber);
+
+        vm.prank(makeAddr("tom_from_set_up"));
+        tracker.pickupDevice(serialNumber, makeAddr("rachel_from_set_up"));
+
+        vm.prank(makeAddr("olivia"));
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                EWasteTracker.NotDesignatedRecycler.selector, makeAddr("olivia"), makeAddr("rachel_from_set_up")
+            )
+        );
+        tracker.processDevice(serialNumber, ProcessingOutcome.RECYCLED);
+    }
+
+    function test_ProcessDevice_InvalidProcessingOutcome() public {
+        string memory serialNumber = "AAA9";
+        _registerDevice(serialNumber);
+
+        vm.prank(makeAddr("mary_from_set_up"));
+        tracker.collectDevice(serialNumber);
+
+        vm.prank(makeAddr("tom_from_set_up"));
+        tracker.pickupDevice(serialNumber, makeAddr("rachel_from_set_up"));
+
+        vm.prank(makeAddr("rachel_from_set_up"));
+        vm.expectRevert(abi.encodeWithSelector(EWasteTracker.InvalidProcessingOutcome.selector, ProcessingOutcome.NONE));
+        tracker.processDevice(serialNumber, ProcessingOutcome.NONE);
     }
 
     function _registerDevice(string memory serialNumber) private returns (Device memory) {
