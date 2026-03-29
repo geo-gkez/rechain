@@ -27,6 +27,10 @@ contract EWasteTrackerTest is Test {
         tracker.registerUser(makeAddr("emma_from_set_up"), Role.ENV_CONTROLLER);
     }
 
+    // -------------------------------------------------------------------------
+    // User domain
+    // -------------------------------------------------------------------------
+
     function test_DeployerIsAdmin() public view {
         User memory admin = tracker.getUser(address(this));
         assertEq(admin.ethAddress, address(this));
@@ -40,17 +44,6 @@ contract EWasteTrackerTest is Test {
         assertEq(user.ethAddress, emma);
         assertEq(uint256(user.role), uint256(Role.ENV_CONTROLLER));
         assertTrue(user.isActive);
-    }
-
-    function test_EnvController_CannotCollectDevice() public {
-        string memory serialNumber = "ENV_SN1";
-        _registerDevice(serialNumber);
-
-        vm.prank(makeAddr("emma_from_set_up"));
-        vm.expectRevert(
-            abi.encodeWithSelector(EWasteTracker.Unauthorized.selector, makeAddr("emma_from_set_up"), Role.GREEN_POINT)
-        );
-        tracker.collectDevice(serialNumber);
     }
 
     function test_RegisterNewUser() public {
@@ -93,6 +86,10 @@ contract EWasteTrackerTest is Test {
         tracker.deactivateUser(makeAddr("bob"));
     }
 
+    // -------------------------------------------------------------------------
+    // Device domain
+    // -------------------------------------------------------------------------
+
     function test_RegisterDevice() public {
         string memory serialNumber = "SN123456";
         Device memory device = _registerDevice(serialNumber);
@@ -103,35 +100,6 @@ contract EWasteTrackerTest is Test {
         assertEq(uint256(device.risk), uint256(RiskLevel.LOW));
         assertEq(uint256(device.condition), uint256(Condition.FUNCTIONAL));
         assertEq(device.originalOwner, makeAddr("laura_from_set_up"));
-    }
-
-    function test_RemoveDevice() public {
-        string memory serialNumber = "SN123456";
-        Device memory device = _registerDevice(serialNumber);
-
-        vm.prank(device.originalOwner);
-        tracker.removeDevice(serialNumber);
-
-        vm.expectRevert(abi.encodeWithSelector(EWasteTracker.DeviceNotFound.selector, serialNumber));
-        tracker.getDevice(serialNumber);
-    }
-
-    function test_RemoveDevice_AfterCollection() public {
-        string memory serialNumber = "SN123456";
-        Device memory device = _registerDevice(serialNumber);
-
-        vm.prank(makeAddr("mary_from_set_up"));
-        tracker.collectDevice(serialNumber);
-
-        vm.prank(device.originalOwner);
-        vm.expectRevert(
-            abi.encodeWithSelector(
-                EWasteTracker.InvalidState.selector,
-                uint256(LifecycleState.COLLECTED),
-                uint256(LifecycleState.REGISTERED)
-            )
-        );
-        tracker.removeDevice(serialNumber);
     }
 
     function test_RegisterDevice_DuplicateSerialNumber() public {
@@ -177,6 +145,39 @@ contract EWasteTrackerTest is Test {
         tracker.getDevice("SN000000");
     }
 
+    function test_RemoveDevice() public {
+        string memory serialNumber = "SN123456";
+        Device memory device = _registerDevice(serialNumber);
+
+        vm.prank(device.originalOwner);
+        tracker.removeDevice(serialNumber);
+
+        vm.expectRevert(abi.encodeWithSelector(EWasteTracker.DeviceNotFound.selector, serialNumber));
+        tracker.getDevice(serialNumber);
+    }
+
+    function test_RemoveDevice_AfterCollection() public {
+        string memory serialNumber = "SN123456";
+        Device memory device = _registerDevice(serialNumber);
+
+        vm.prank(makeAddr("mary_from_set_up"));
+        tracker.collectDevice(serialNumber);
+
+        vm.prank(device.originalOwner);
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                EWasteTracker.InvalidState.selector,
+                uint256(LifecycleState.COLLECTED),
+                uint256(LifecycleState.REGISTERED)
+            )
+        );
+        tracker.removeDevice(serialNumber);
+    }
+
+    // -------------------------------------------------------------------------
+    // Lifecycle domain
+    // -------------------------------------------------------------------------
+
     function test_CollectDevice() public {
         string memory serialNumber = "SN123456";
         _registerDevice(serialNumber);
@@ -198,6 +199,17 @@ contract EWasteTrackerTest is Test {
             abi.encodeWithSelector(EWasteTracker.Unauthorized.selector, makeAddr("laura_from_set_up"), Role.GREEN_POINT)
         );
 
+        tracker.collectDevice(serialNumber);
+    }
+
+    function test_EnvController_CannotCollectDevice() public {
+        string memory serialNumber = "ENV_SN1";
+        _registerDevice(serialNumber);
+
+        vm.prank(makeAddr("emma_from_set_up"));
+        vm.expectRevert(
+            abi.encodeWithSelector(EWasteTracker.Unauthorized.selector, makeAddr("emma_from_set_up"), Role.GREEN_POINT)
+        );
         tracker.collectDevice(serialNumber);
     }
 
@@ -350,6 +362,10 @@ contract EWasteTrackerTest is Test {
         vm.expectRevert(abi.encodeWithSelector(EWasteTracker.InvalidProcessingOutcome.selector, ProcessingOutcome.NONE));
         tracker.processDevice(serialNumber, ProcessingOutcome.NONE);
     }
+
+    // -------------------------------------------------------------------------
+    // Helpers
+    // -------------------------------------------------------------------------
 
     function _registerDevice(string memory serialNumber) private returns (Device memory) {
         vm.prank(makeAddr("laura_from_set_up")); // simulate call from user role
