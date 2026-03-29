@@ -179,12 +179,59 @@ contract EWasteTrackerTest is Test {
         tracker.collectDevice(serialNumber);
 
         vm.prank(makeAddr("tom_from_set_up"));
-        tracker.pickupDevice(serialNumber);
+        tracker.pickupDevice(serialNumber, makeAddr("rachel_from_set_up"));
 
         Device memory device = tracker.getDevice(serialNumber);
         assertEq(uint256(device.lifecycleState), uint256(LifecycleState.IN_TRANSIT));
         assertEq(device.currentCustodian, makeAddr("tom_from_set_up"));
         assertEq(device.designatedRecycler, makeAddr("rachel_from_set_up"));
+    }
+
+    function test_PickupDevice_NotTransporter() public {
+        string memory serialNumber = "AAA4";
+        _registerDevice(serialNumber);
+
+        vm.prank(makeAddr("mary_from_set_up"));
+        tracker.collectDevice(serialNumber);
+
+        vm.prank(makeAddr("laura_from_set_up")); // simulate call from non-transporter role
+
+        vm.expectRevert(
+            abi.encodeWithSelector(EWasteTracker.Unauthorized.selector, makeAddr("laura_from_set_up"), Role.TRANSPORTER)
+        );
+
+        tracker.pickupDevice(serialNumber, makeAddr("rachel_from_set_up"));
+    }
+
+    function test_PickupDevice_EmptyAddress() public {
+        string memory serialNumber = "AAA5";
+        _registerDevice(serialNumber);
+
+        vm.prank(makeAddr("mary_from_set_up"));
+        tracker.collectDevice(serialNumber);
+
+        vm.prank(makeAddr("tom_from_set_up"));
+
+        vm.expectRevert(EWasteTracker.ZeroAddress.selector);
+        tracker.pickupDevice(serialNumber, address(0));
+    }
+
+    function test_PickupDevice_NonExistDesignatedRecycler() public {
+        string memory serialNumber = "AAA6";
+        _registerDevice(serialNumber);
+
+        vm.prank(makeAddr("mary_from_set_up"));
+        tracker.collectDevice(serialNumber);
+
+        vm.prank(makeAddr("tom_from_set_up"));
+
+        vm.expectRevert(
+            abi.encodeWithSelector(
+                EWasteTracker.NotRegistered.selector, makeAddr("non_registered_recycler"), Role.RECYCLING_UNIT
+            )
+        );
+
+        tracker.pickupDevice(serialNumber, makeAddr("non_registered_recycler"));
     }
 
     function _registerDevice(string memory serialNumber) private returns (Device memory) {

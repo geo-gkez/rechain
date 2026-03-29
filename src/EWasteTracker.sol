@@ -55,6 +55,28 @@ contract EWasteTracker {
         _;
     }
 
+    modifier nonEmptyAddress(address checkAddresss) {
+        _nonEmptyAddress(checkAddresss);
+        _;
+    }
+
+    modifier nonRegisteredtUser(address userAddress) {
+        _nonRegisteredtUser(userAddress);
+        _;
+    }
+
+    function _nonRegisteredtUser(address userAddress) internal view {
+        if (users[userAddress].ethAddress == address(0)) {
+            revert NotRegistered(userAddress);
+        }
+    }
+
+    function _nonEmptyAddress(address checkAddress) internal pure {
+        if (checkAddress == address(0)) {
+            revert ZeroAddress();
+        }
+    }
+
     function _nonEmptySerial(string memory serialNumber) internal pure {
         if (bytes(serialNumber).length == 0) {
             revert InvalidSerialNumber(serialNumber);
@@ -80,8 +102,7 @@ contract EWasteTracker {
     /// access control) and by registerUser (access-controlled). Checks that live here are
     /// invariants that must hold on every path; checks that only apply to external callers
     /// stay in the public function or its modifier.
-    function _registerUser(address userAddress, Role role) internal {
-        if (userAddress == address(0)) revert ZeroAddress();
+    function _registerUser(address userAddress, Role role) internal nonEmptyAddress(userAddress) {
         // ethAddress is set to userAddress on every registration and never cleared,
         // so address(0) means "no record exists here". Safer than isActive (which can
         // be toggled) and clearer than registeredAt != 0 (which answers a time question
@@ -100,11 +121,7 @@ contract EWasteTracker {
         return users[userAddress];
     }
 
-    function deactivateUser(address userAddress) external onlyRole(Role.ADMIN) {
-        if (users[userAddress].ethAddress == address(0)) {
-            revert NotRegistered(userAddress);
-        }
-
+    function deactivateUser(address userAddress) external onlyRole(Role.ADMIN) nonRegisteredtUser(userAddress) {
         users[userAddress].isActive = false;
     }
 
@@ -166,7 +183,12 @@ contract EWasteTracker {
         }
     }
 
-    function pickupDevice(string memory serialNumber) external onlyRole(Role.TRANSPORTER) {
+    function pickupDevice(string memory serialNumber, address designatedRecycler)
+        external
+        onlyRole(Role.TRANSPORTER)
+        nonEmptyAddress(designatedRecycler)
+        nonRegisteredtUser(designatedRecycler)
+    {
         Device storage device = _getDeviceBy(serialNumber);
         LifecycleState nextState = LifecycleState.IN_TRANSIT;
 
@@ -174,5 +196,8 @@ contract EWasteTracker {
 
         device.currentCustodian = msg.sender;
         device.lifecycleState = nextState;
+        device.designatedRecycler = designatedRecycler;
+
+        emit DevicePickedUp(device.deviceId, msg.sender, designatedRecycler);
     }
 }
