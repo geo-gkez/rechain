@@ -1,4 +1,4 @@
-import { ref, computed } from 'vue'
+import { ref, computed, markRaw } from 'vue'
 import { defineStore } from 'pinia'
 import { BrowserProvider, Contract } from 'ethers'
 import { ABI } from '@/contracts/abi.js'
@@ -23,7 +23,7 @@ export const useWalletStore = defineStore('wallet', () => {
 
   async function _buildContract(provider, contractAddress) {
     const signer = await provider.getSigner()
-    contract.value = new Contract(contractAddress, ABI, signer)
+    contract.value = markRaw(new Contract(contractAddress, ABI, signer))
   }
 
   async function connect() {

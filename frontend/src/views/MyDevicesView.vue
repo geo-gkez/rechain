@@ -51,7 +51,9 @@ async function removeDevice(serial) {
   }
 }
 
-onMounted(loadMyDevices)
+onMounted(() => {
+  if (wallet.isConnected && wallet.contract) loadMyDevices()
+})
 </script>
 
 <template>
