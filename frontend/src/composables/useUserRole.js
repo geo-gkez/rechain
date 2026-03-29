@@ -34,9 +34,7 @@ export function useUserRole() {
     }
     isLoading.value = true
     try {
-        console.log('Fetching role for account:', wallet.account)
       const user = await wallet.contract.getUser(wallet.account)
-      console.log('User data from contract:', user)
       // ethAddress == address(0) means not registered
       if (user.ethAddress === '0x0000000000000000000000000000000000000000') {
         role.value = null

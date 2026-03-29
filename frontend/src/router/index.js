@@ -23,7 +23,7 @@ const router = createRouter({
       path: '/my-devices',
       name: 'my-devices',
       component: () => import('../views/MyDevicesView.vue'),
-      meta: { requiredRole: Role.USER },
+      meta: { requiresAuth: true },
     },
     {
       path: '/collect',
@@ -53,9 +53,15 @@ const router = createRouter({
 
 // Navigation guard — redirect to home if wallet not connected or wrong role.
 router.beforeEach(async (to) => {
-  if (!to.meta.requiredRole) return true
-
   const wallet = useWalletStore()
+
+  // Routes that only need a connected wallet (any role)
+  if (to.meta.requiresAuth) {
+    return wallet.isConnected && wallet.contract ? true : { name: 'home' }
+  }
+
+  // Routes that require a specific role
+  if (!to.meta.requiredRole) return true
   if (!wallet.isConnected || !wallet.contract) return { name: 'home' }
 
   try {

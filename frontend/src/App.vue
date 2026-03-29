@@ -10,15 +10,19 @@ const navItems = [
   { to: '/',                label: 'Home',            icon: 'mdi-home',              role: null },
   { to: '/admin',           label: 'Admin',           icon: 'mdi-shield-account',    role: Role.ADMIN },
   { to: '/register-device', label: 'Register Device', icon: 'mdi-plus-box',          role: Role.USER },
-  { to: '/my-devices',      label: 'My Devices',      icon: 'mdi-devices',           role: Role.USER },
+  { to: '/my-devices',      label: 'My Devices',      icon: 'mdi-devices',           role: [Role.USER, Role.GREEN_POINT, Role.TRANSPORTER, Role.RECYCLING_UNIT] },
   { to: '/collect',         label: 'Collect',         icon: 'mdi-recycle',           role: Role.GREEN_POINT },
   { to: '/pickup',          label: 'Pickup',          icon: 'mdi-truck',             role: Role.TRANSPORTER },
   { to: '/process',         label: 'Process',         icon: 'mdi-cog',               role: Role.RECYCLING_UNIT },
-  { to: '/search',          label: 'Audit Search',    icon: 'mdi-magnify',           role: Role.ENV_CONTROLLER },
+  { to: '/search',          label: 'Audit Search',    icon: 'mdi-magnify',           role: [Role.ENV_CONTROLLER, Role.ADMIN] },
 ]
 
 const visibleNav = computed(() =>
-  navItems.filter(item => item.role === null || item.role === role.value)
+  navItems.filter(item => {
+    if (item.role === null) return true
+    if (Array.isArray(item.role)) return item.role.includes(role.value)
+    return item.role === role.value
+  })
 )
 
 function shortAddr(addr) {

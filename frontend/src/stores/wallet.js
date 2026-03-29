@@ -28,7 +28,6 @@ export const useWalletStore = defineStore('wallet', () => {
 
   async function connect() {
     error.value = null
-    console.log('Contract:', import.meta.env.VITE_CONTRACT_ADDRESS)
     if (!window.ethereum) {
       error.value = 'MetaMask is not installed. Install it from metamask.io.'
       return
