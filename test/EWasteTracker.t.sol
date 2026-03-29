@@ -234,6 +234,25 @@ contract EWasteTrackerTest is Test {
         tracker.pickupDevice(serialNumber, makeAddr("non_registered_recycler"));
     }
 
+    function test_ProcessDevice() public {
+        string memory serialNumber = "AAA7";
+        _registerDevice(serialNumber);
+
+        vm.prank(makeAddr("mary_from_set_up"));
+        tracker.collectDevice(serialNumber);
+
+        vm.prank(makeAddr("tom_from_set_up"));
+        tracker.pickupDevice(serialNumber, makeAddr("rachel_from_set_up"));
+
+        vm.prank(makeAddr("rachel_from_set_up"));
+        tracker.processDevice(serialNumber, ProcessingOutcome.RECYCLED);
+
+        Device memory device = tracker.getDevice(serialNumber);
+        assertEq(uint256(device.lifecycleState), uint256(LifecycleState.PROCESSED));
+        assertEq(device.currentCustodian, makeAddr("rachel_from_set_up"));
+        assertEq(uint256(device.processing), uint256(ProcessingOutcome.RECYCLED));
+    }
+
     function _registerDevice(string memory serialNumber) private returns (Device memory) {
         vm.prank(makeAddr("laura_from_set_up")); // simulate call from user role
         tracker.registerDevice(serialNumber, Category.MOBILE, RiskLevel.LOW, Condition.FUNCTIONAL);

@@ -157,7 +157,12 @@ contract EWasteTracker {
         return _getDeviceBy(serialNumber);
     }
 
-    function _getDeviceBy(string memory serialNumber) internal view returns (Device storage) {
+    function _getDeviceBy(string memory serialNumber)
+        internal
+        view
+        nonEmptySerial(serialNumber)
+        returns (Device storage)
+    {
         uint256 deviceId = serialNumberToDeviceId[_serialHash(serialNumber)];
         if (deviceId == 0) {
             revert DeviceNotFound(serialNumber);
@@ -199,5 +204,22 @@ contract EWasteTracker {
         device.designatedRecycler = designatedRecycler;
 
         emit DevicePickedUp(device.deviceId, msg.sender, designatedRecycler);
+    }
+
+    function processDevice(string memory serialNumber, ProcessingOutcome processingOutcome)
+        external
+        onlyRole(Role.RECYCLING_UNIT)
+    {
+        Device storage device = _getDeviceBy(serialNumber);
+        LifecycleState nextState = LifecycleState.PROCESSED;
+
+        _requireState(device.lifecycleState, nextState);
+
+        device.currentCustodian = msg.sender;
+        device.lifecycleState = nextState;
+        device.processing = processingOutcome;
+        device.disposalAt = block.timestamp;
+
+        emit DeviceProcessed(device.deviceId, msg.sender, device.processing);
     }
 }
