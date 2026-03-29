@@ -6,6 +6,9 @@ const wallet = useWalletStore()
 const serialNumber = ref('')
 const device = ref(null)
 const error = ref(null)
+const loading = ref(false)
+
+const ZERO_ADDRESS = '0x0000000000000000000000000000000000000000'
 
 const LIFECYCLE_LABELS = ['Registered', 'Collected', 'In Transit', 'Processed']
 const CATEGORY_LABELS  = ['Mobile', 'Laptop', 'Tablet', 'Monitor', 'Other']
@@ -14,13 +17,20 @@ const CONDITION_LABELS = ['Functional', 'Damaged', 'Hazardous']
 const OUTCOME_LABELS   = ['None', 'Recycled', 'Destroyed']
 
 async function search() {
+  if (!wallet.isConnected || !wallet.contract) {
+    error.value = 'Connect your wallet first.'
+    return
+  }
   device.value = null
   error.value  = null
+  loading.value = true
   try {
     const d = await wallet.contract.getDevice(serialNumber.value)
     device.value = d
   } catch (e) {
     error.value = e.reason ?? e.message
+  } finally {
+    loading.value = false
   }
 }
 
@@ -29,7 +39,8 @@ function label(arr, index) {
 }
 
 function shorten(addr) {
-  return addr ? addr.slice(0, 6) + '…' + addr.slice(-4) : '—'
+  if (!addr || addr === ZERO_ADDRESS) return '—'
+  return addr.slice(0, 6) + '…' + addr.slice(-4)
 }
 
 function formatDate(timestamp) {
@@ -51,7 +62,7 @@ function formatDate(timestamp) {
       hide-details
       @keyup.enter="search"
     />
-    <v-btn color="primary" variant="flat" @click="search" prepend-icon="mdi-magnify">Search</v-btn>
+    <v-btn color="primary" variant="flat" @click="search" prepend-icon="mdi-magnify" :loading="loading">Search</v-btn>
   </div>
 
   <v-alert v-if="error" type="error" variant="tonal" density="compact" class="mb-4" style="max-width:520px">{{ error }}</v-alert>

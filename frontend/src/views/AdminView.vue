@@ -10,10 +10,12 @@ const newAddress = ref('')
 const newRole = ref(Role.USER)
 const registerStatus = ref(null)
 const registerError = ref(null)
+const registerLoading = ref(false)
 
 async function registerUser() {
   registerStatus.value = null
   registerError.value = null
+  registerLoading.value = true
   try {
     const tx = await wallet.contract.registerUser(newAddress.value, newRole.value)
     await tx.wait()
@@ -21,6 +23,8 @@ async function registerUser() {
     newAddress.value = ''
   } catch (e) {
     registerError.value = e.reason ?? e.message
+  } finally {
+    registerLoading.value = false
   }
 }
 
@@ -28,10 +32,12 @@ async function registerUser() {
 const deactivateAddress = ref('')
 const deactivateStatus = ref(null)
 const deactivateError = ref(null)
+const deactivateLoading = ref(false)
 
 async function deactivateUser() {
   deactivateStatus.value = null
   deactivateError.value = null
+  deactivateLoading.value = true
   try {
     const tx = await wallet.contract.deactivateUser(deactivateAddress.value)
     await tx.wait()
@@ -39,6 +45,8 @@ async function deactivateUser() {
     deactivateAddress.value = ''
   } catch (e) {
     deactivateError.value = e.reason ?? e.message
+  } finally {
+    deactivateLoading.value = false
   }
 }
 
@@ -66,7 +74,7 @@ const roleOptions = Object.entries(ROLE_LABELS).filter(([r]) => Number(r) !== Ro
           <v-alert v-if="registerError"  type="error"   variant="tonal" density="compact" class="mb-2">{{ registerError }}</v-alert>
         </v-card-text>
         <v-card-actions class="px-5 pb-5">
-          <v-btn color="primary" variant="flat" @click="registerUser" prepend-icon="mdi-account-plus">Register</v-btn>
+          <v-btn color="primary" variant="flat" @click="registerUser" prepend-icon="mdi-account-plus" :loading="registerLoading">Register</v-btn>
         </v-card-actions>
       </v-card>
     </v-col>
@@ -80,7 +88,7 @@ const roleOptions = Object.entries(ROLE_LABELS).filter(([r]) => Number(r) !== Ro
           <v-alert v-if="deactivateError"  type="error"   variant="tonal" density="compact" class="mb-2">{{ deactivateError }}</v-alert>
         </v-card-text>
         <v-card-actions class="px-5 pb-5">
-          <v-btn color="error" variant="flat" @click="deactivateUser" prepend-icon="mdi-account-remove">Deactivate</v-btn>
+          <v-btn color="error" variant="flat" @click="deactivateUser" prepend-icon="mdi-account-remove" :loading="deactivateLoading">Deactivate</v-btn>
         </v-card-actions>
       </v-card>
     </v-col>

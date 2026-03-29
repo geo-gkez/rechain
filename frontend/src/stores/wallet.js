@@ -28,7 +28,7 @@ export const useWalletStore = defineStore('wallet', () => {
 
   async function connect() {
     error.value = null
-
+    console.log('Contract:', import.meta.env.VITE_CONTRACT_ADDRESS)
     if (!window.ethereum) {
       error.value = 'MetaMask is not installed. Install it from metamask.io.'
       return
@@ -64,8 +64,8 @@ export const useWalletStore = defineStore('wallet', () => {
 
       // 3. Build the ethers provider → signer → contract.
       const provider = new BrowserProvider(window.ethereum)
-      account.value = accounts[0]
       await _buildContract(provider, contractAddress)
+      account.value = accounts[0]
 
       // 4. Register MetaMask event listeners exactly once.
       if (!listenersRegistered) {
@@ -79,9 +79,9 @@ export const useWalletStore = defineStore('wallet', () => {
           }
           // Rebuild the contract with a fresh signer for the new account
           // so transactions are sent from the correct address.
-          account.value = newAccounts[0]
           const updatedProvider = new BrowserProvider(window.ethereum)
           await _buildContract(updatedProvider, contractAddress)
+          account.value = newAccounts[0]
         })
 
         // Reload on chain switch so the provider state stays consistent.

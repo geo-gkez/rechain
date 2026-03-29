@@ -9,6 +9,7 @@ const CATEGORIES = ['Mobile', 'Laptop', 'Tablet', 'Monitor', 'Other']
 
 const events = ref([])
 const isLoading = ref(false)
+const removing = ref(false)
 const removeStatus = ref(null)
 const removeError = ref(null)
 
@@ -28,7 +29,7 @@ async function loadMyDevices() {
         }
       }),
     )
-    events.value = devices.filter(Boolean)
+    events.value = devices.filter(d => d && d.deviceId !== 0n)
   } finally {
     isLoading.value = false
   }
@@ -37,6 +38,7 @@ async function loadMyDevices() {
 async function removeDevice(serial) {
   removeStatus.value = null
   removeError.value = null
+  removing.value = true
   try {
     const tx = await wallet.contract.removeDevice(serial)
     await tx.wait()
@@ -44,6 +46,8 @@ async function removeDevice(serial) {
     await loadMyDevices()
   } catch (e) {
     removeError.value = e.reason ?? e.message
+  } finally {
+    removing.value = false
   }
 }
 
@@ -92,6 +96,7 @@ onMounted(loadMyDevices)
           <v-btn
             v-if="Number(d.lifecycleState) === 0"
             color="error" variant="tonal" size="small"
+            :loading="removing"
             @click="removeDevice(d.serialNumber)"
           >Remove</v-btn>
         </td>

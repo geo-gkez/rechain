@@ -10,6 +10,7 @@ const riskLevel = ref(0)
 const condition = ref(0)
 const status = ref(null)
 const error = ref(null)
+const loading = ref(false)
 
 const CATEGORIES  = ['Mobile', 'Laptop', 'Tablet', 'Monitor', 'Other']
 const RISK_LEVELS = ['Low', 'Medium', 'High']
@@ -18,6 +19,7 @@ const CONDITIONS  = ['Functional', 'Damaged', 'Hazardous']
 async function registerDevice() {
   status.value = null
   error.value = null
+  loading.value = true
   try {
     const tx = await wallet.contract.registerDevice(
       serialNumber.value,
@@ -30,6 +32,8 @@ async function registerDevice() {
     serialNumber.value = ''
   } catch (e) {
     error.value = e.reason ?? e.message
+  } finally {
+    loading.value = false
   }
 }
 </script>
@@ -61,7 +65,7 @@ async function registerDevice() {
       />
       <v-alert v-if="status" type="success" variant="tonal" density="compact" class="mb-3">{{ status }}</v-alert>
       <v-alert v-if="error"  type="error"   variant="tonal" density="compact" class="mb-3">{{ error }}</v-alert>
-      <v-btn color="primary" variant="flat" @click="registerDevice" prepend-icon="mdi-plus-box">Register</v-btn>
+      <v-btn color="primary" variant="flat" @click="registerDevice" prepend-icon="mdi-plus-box" :loading="loading">Register</v-btn>
     </v-card-text>
   </v-card>
 </template>

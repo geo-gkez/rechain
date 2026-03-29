@@ -7,10 +7,12 @@ const serialNumber = ref('')
 const recyclerAddress = ref('')
 const status = ref(null)
 const error = ref(null)
+const loading = ref(false)
 
 async function pickup() {
   status.value = null
   error.value = null
+  loading.value = true
   try {
     const tx = await wallet.contract.pickupDevice(serialNumber.value, recyclerAddress.value)
     await tx.wait()
@@ -19,6 +21,8 @@ async function pickup() {
     recyclerAddress.value = ''
   } catch (e) {
     error.value = e.reason ?? e.message
+  } finally {
+    loading.value = false
   }
 }
 </script>
@@ -49,7 +53,7 @@ async function pickup() {
       />
       <v-alert v-if="status" type="success" variant="tonal" density="compact" class="mb-3">{{ status }}</v-alert>
       <v-alert v-if="error"  type="error"   variant="tonal" density="compact" class="mb-3">{{ error }}</v-alert>
-      <v-btn color="primary" variant="flat" @click="pickup" prepend-icon="mdi-truck">Pick Up</v-btn>
+      <v-btn color="primary" variant="flat" @click="pickup" prepend-icon="mdi-truck" :loading="loading">Pick Up</v-btn>
     </v-card-text>
   </v-card>
 </template>

@@ -6,10 +6,12 @@ const wallet = useWalletStore()
 const serialNumber = ref('')
 const status = ref(null)
 const error = ref(null)
+const loading = ref(false)
 
 async function collect() {
   status.value = null
   error.value = null
+  loading.value = true
   try {
     const tx = await wallet.contract.collectDevice(serialNumber.value)
     await tx.wait()
@@ -17,6 +19,8 @@ async function collect() {
     serialNumber.value = ''
   } catch (e) {
     error.value = e.reason ?? e.message
+  } finally {
+    loading.value = false
   }
 }
 </script>
@@ -40,7 +44,7 @@ async function collect() {
       />
       <v-alert v-if="status" type="success" variant="tonal" density="compact" class="mb-3">{{ status }}</v-alert>
       <v-alert v-if="error"  type="error"   variant="tonal" density="compact" class="mb-3">{{ error }}</v-alert>
-      <v-btn color="primary" variant="flat" @click="collect" prepend-icon="mdi-recycle">Collect</v-btn>
+      <v-btn color="primary" variant="flat" @click="collect" prepend-icon="mdi-recycle" :loading="loading">Collect</v-btn>
     </v-card-text>
   </v-card>
 </template>

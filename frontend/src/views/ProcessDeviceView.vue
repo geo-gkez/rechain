@@ -7,6 +7,7 @@ const serialNumber = ref('')
 const outcome = ref(1) // 1 = RECYCLED, 2 = DESTROYED
 const status = ref(null)
 const error = ref(null)
+const loading = ref(false)
 
 const OUTCOMES = [
   { value: 1, label: 'Recycled' },
@@ -16,6 +17,7 @@ const OUTCOMES = [
 async function process() {
   status.value = null
   error.value = null
+  loading.value = true
   try {
     const tx = await wallet.contract.processDevice(serialNumber.value, outcome.value)
     await tx.wait()
@@ -23,6 +25,8 @@ async function process() {
     serialNumber.value = ''
   } catch (e) {
     error.value = e.reason ?? e.message
+  } finally {
+    loading.value = false
   }
 }
 </script>
@@ -53,7 +57,7 @@ async function process() {
       />
       <v-alert v-if="status" type="success" variant="tonal" density="compact" class="mb-3">{{ status }}</v-alert>
       <v-alert v-if="error"  type="error"   variant="tonal" density="compact" class="mb-3">{{ error }}</v-alert>
-      <v-btn color="primary" variant="flat" @click="process" prepend-icon="mdi-cog">Process</v-btn>
+      <v-btn color="primary" variant="flat" @click="process" prepend-icon="mdi-cog" :loading="loading">Process</v-btn>
     </v-card-text>
   </v-card>
 </template>
