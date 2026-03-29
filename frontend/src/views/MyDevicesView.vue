@@ -9,7 +9,6 @@ const CATEGORIES = ['Mobile', 'Laptop', 'Tablet', 'Monitor', 'Other']
 
 const events = ref([])
 const isLoading = ref(false)
-const removeSerial = ref('')
 const removeStatus = ref(null)
 const removeError = ref(null)
 
