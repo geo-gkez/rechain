@@ -185,7 +185,7 @@ In production, off-chain personal data would be stored in a database or on IPFS 
 
 ---
 
-## 11. Demo Requirements (from assignment)
+## 11. Demo Requirements
 
 - Minimum 10 unique devices registered
 - Minimum 2 complete end-to-end lifecycles (REGISTERED → COLLECTED → IN_TRANSIT → PROCESSED)
