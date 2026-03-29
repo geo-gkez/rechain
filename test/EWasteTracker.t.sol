@@ -3,7 +3,16 @@ pragma solidity 0.8.28;
 
 import {Test} from "forge-std/Test.sol";
 import {EWasteTracker} from "../src/EWasteTracker.sol";
-import {User, Device, Role, Category, RiskLevel, Condition} from "../src/DataTypes.sol";
+import {
+    User,
+    Device,
+    Role,
+    Category,
+    RiskLevel,
+    Condition,
+    LifecycleState,
+    ProcessingOutcome
+} from "../src/DataTypes.sol";
 
 contract EWasteTrackerTest is Test {
     EWasteTracker tracker;
@@ -128,7 +137,25 @@ contract EWasteTrackerTest is Test {
         vm.prank(makeAddr("laura_from_set_up"));
         string memory serialNumber = "SN123456";
         tracker.registerDevice(serialNumber, Category.MOBILE, RiskLevel.LOW, Condition.FUNCTIONAL);
-        vm.prank(makeAddr("tom_from_set_up"));
+
+        vm.prank(makeAddr("mary_from_set_up"));
         tracker.collectDevice(serialNumber);
+        Device memory device = tracker.getDevice(serialNumber);
+        assertEq(uint256(device.lifecycleState), uint256(LifecycleState.COLLECTED));
+        assertEq(device.currentCustodian, makeAddr("mary_from_set_up"));
     }
+
+    function test_CollectDevice_NotGreenPoint() public {
+        vm.prank(makeAddr("laura_from_set_up"));
+        string memory serialNumber = "SN123456";
+        tracker.registerDevice(serialNumber, Category.MOBILE, RiskLevel.LOW, Condition.FUNCTIONAL);
+
+        vm.prank(makeAddr("laura_from_set_up")); // simulate call from non-green point role
+
+        vm.expectRevert(
+            abi.encodeWithSelector(EWasteTracker.Unauthorized.selector, makeAddr("laura_from_set_up"), Role.GREEN_POINT)
+        );
+
+        tracker.collectDevice(serialNumber);
+    }   
 }

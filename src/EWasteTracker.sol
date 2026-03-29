@@ -10,9 +10,13 @@ contract EWasteTracker {
 
     uint256 private _nextDeviceId;
 
-    event UserRegistered(address indexed userAddress, Role role, uint256 registeredAt);
+    event UserRegistered(address indexed userAddress, Role role);
 
-    event DeviceRegistered(uint256 indexed deviceId, address indexed originalOwner, string serialNumber);
+    event DeviceRegistered(uint256 indexed deviceId, address indexed originalOwner);
+    event DeviceCollected(uint256 indexed deviceId, address indexed greenPoint);
+    event DevicePickedUp(uint256 indexed deviceId, address indexed transporter, address indexed recycler);
+    event DeviceProcessed(uint256 indexed deviceId, address indexed recycler, ProcessingOutcome outcome);
+    event DeviceRemoved(uint256 indexed deviceId, address indexed owner);
 
     error ZeroAddress();
     error AlreadyRegistered(address userAddress);
@@ -21,6 +25,7 @@ contract EWasteTracker {
     error DeviceNotFound(string serialNumber);
     error DuplicateDevice(string serialNumber);
     error InvalidSerialNumber(string serialNumber);
+    error InvalidState(LifecycleState current, LifecycleState expected);
 
     modifier onlyRole(Role required) {
         _onlyRole(required);
@@ -88,7 +93,7 @@ contract EWasteTracker {
         uint256 registeredAt = block.timestamp;
         users[userAddress] = User({ethAddress: userAddress, role: role, registeredAt: registeredAt, isActive: true});
 
-        emit UserRegistered(userAddress, role, registeredAt);
+        emit UserRegistered(userAddress, role);
     }
 
     function getUser(address userAddress) external view returns (User memory) {
@@ -128,10 +133,14 @@ contract EWasteTracker {
 
         serialNumberToDeviceId[_serialHash(serialNumber)] = deviceId;
 
-        emit DeviceRegistered(deviceId, msg.sender, serialNumber);
+        emit DeviceRegistered(deviceId, msg.sender);
     }
 
     function getDevice(string memory serialNumber) external view nonEmptySerial(serialNumber) returns (Device memory) {
+        return _getDeviceBy(serialNumber);
+    }
+
+    function _getDeviceBy(string memory serialNumber) internal view returns (Device storage) {
         uint256 deviceId = serialNumberToDeviceId[_serialHash(serialNumber)];
         if (deviceId == 0) {
             revert DeviceNotFound(serialNumber);
@@ -139,5 +148,21 @@ contract EWasteTracker {
         return devices[deviceId];
     }
 
-    function collectDevice(string memory serialNumber) external {}
+    function collectDevice(string memory serialNumber) external onlyRole(Role.GREEN_POINT) {
+        Device storage device = _getDeviceBy(serialNumber);
+        LifecycleState currentState = LifecycleState.COLLECTED;
+
+        _requireState(device.lifecycleState, currentState);
+
+        device.currentCustodian = msg.sender;
+        device.lifecycleState = currentState;
+
+        emit DeviceCollected(device.deviceId, msg.sender);
+    }
+
+    function _requireState(LifecycleState currentState, LifecycleState nextState) private pure {
+        if (uint256(nextState) != uint256(currentState) + 1) {
+            revert InvalidState(currentState, nextState);
+        }
+    }
 }
