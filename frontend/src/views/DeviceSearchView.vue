@@ -8,9 +8,9 @@ const device = ref(null)
 const error = ref(null)
 
 const LIFECYCLE_LABELS = ['Registered', 'Collected', 'In Transit', 'Processed']
-const CATEGORY_LABELS  = ['Small Appliance', 'Large Appliance', 'IT Equipment', 'Telecom', 'Lighting', 'Tools', 'Medical', 'Monitoring', 'Other']
-const RISK_LABELS      = ['Low', 'Medium', 'High', 'Critical']
-const CONDITION_LABELS = ['Working', 'Damaged', 'Non-Functional']
+const CATEGORY_LABELS  = ['Mobile', 'Laptop', 'Tablet', 'Monitor', 'Other']
+const RISK_LABELS      = ['Low', 'Medium', 'High']
+const CONDITION_LABELS = ['Functional', 'Damaged', 'Hazardous']
 const OUTCOME_LABELS   = ['None', 'Recycled', 'Destroyed']
 
 async function search() {
@@ -62,7 +62,7 @@ function formatDate(timestamp) {
         <tr><td class="text-medium-emphasis" style="width:45%">Device ID</td><td>{{ device.deviceId }}</td></tr>
         <tr><td class="text-medium-emphasis">Serial Number</td><td>{{ device.serialNumber }}</td></tr>
         <tr><td class="text-medium-emphasis">Category</td><td>{{ label(CATEGORY_LABELS, device.category) }}</td></tr>
-        <tr><td class="text-medium-emphasis">Risk Level</td><td>{{ label(RISK_LABELS, device.riskLevel) }}</td></tr>
+        <tr><td class="text-medium-emphasis">Risk Level</td><td>{{ label(RISK_LABELS, device.risk) }}</td></tr>
         <tr><td class="text-medium-emphasis">Condition</td><td>{{ label(CONDITION_LABELS, device.condition) }}</td></tr>
         <tr><td class="text-medium-emphasis">Lifecycle State</td><td>
           <v-chip size="small" color="primary" variant="tonal">{{ label(LIFECYCLE_LABELS, device.lifecycleState) }}</v-chip>
