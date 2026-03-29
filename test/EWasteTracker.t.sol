@@ -34,6 +34,25 @@ contract EWasteTrackerTest is Test {
         assertTrue(admin.isActive);
     }
 
+    function test_EnvController_IsRegistered() public {
+        address emma = makeAddr("emma_from_set_up");
+        User memory user = tracker.getUser(emma);
+        assertEq(user.ethAddress, emma);
+        assertEq(uint256(user.role), uint256(Role.ENV_CONTROLLER));
+        assertTrue(user.isActive);
+    }
+
+    function test_EnvController_CannotCollectDevice() public {
+        string memory serialNumber = "ENV_SN1";
+        _registerDevice(serialNumber);
+
+        vm.prank(makeAddr("emma_from_set_up"));
+        vm.expectRevert(
+            abi.encodeWithSelector(EWasteTracker.Unauthorized.selector, makeAddr("emma_from_set_up"), Role.GREEN_POINT)
+        );
+        tracker.collectDevice(serialNumber);
+    }
+
     function test_RegisterNewUser() public {
         address newUser = makeAddr("alice");
         tracker.registerUser(newUser, Role.USER);
