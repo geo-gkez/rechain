@@ -1,0 +1,16 @@
+{
+  "recommendations": [
+    // Solidity
+    "nomicfoundation.hardhat-solidity",
+    "tintinweb.solidity-visual-auditor",
+    // Vue 3
+    "Vue.volar",
+    // JS/TS tooling
+    "dbaeumer.vscode-eslint",
+    "esbenp.prettier-vscode",
+    "oxc.oxc-vscode",
+    "EditorConfig.EditorConfig",
+    // Testing
+    "vitest.explorer"
+  ]
+}

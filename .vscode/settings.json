@@ -1,0 +1,17 @@
+{
+  "editor.formatOnSave": true,
+  "[solidity]": {
+    "editor.defaultFormatter": "nomicfoundation.hardhat-solidity"
+  },
+  "[javascript][vue]": {
+    "editor.defaultFormatter": "esbenp.prettier-vscode"
+  },
+  "editor.codeActionsOnSave": {
+    "source.fixAll": "explicit"
+  },
+  "explorer.fileNesting.enabled": true,
+  "explorer.fileNesting.patterns": {
+    "package.json": "package-lock.json, .eslint*, .prettier*, .editorconfig, .oxlint*",
+    "vite.config.*": "vitest.config.*, jsconfig*"
+  }
+}
