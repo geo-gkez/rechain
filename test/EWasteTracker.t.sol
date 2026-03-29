@@ -43,4 +43,19 @@ contract EWasteTrackerTest is Test {
 
         tracker.registerUser(makeAddr("james"), Role.USER);
     }
+
+    function test_DeactivateUser() public {
+        address user = makeAddr("alice");
+        tracker.registerUser(user, Role.USER);
+
+        tracker.deactivateUser(user);
+
+        User memory alice = tracker.getUser(user);
+        assertFalse(alice.isActive);
+    }
+
+    function test_DeactivateNotRegisterUser() public {
+        vm.expectRevert(abi.encodeWithSelector(EWasteTracker.NotRegistered.selector, makeAddr("bob")));
+        tracker.deactivateUser(makeAddr("bob"));
+    }
 }

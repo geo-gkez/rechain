@@ -2,12 +2,12 @@
 pragma solidity 0.8.28;
 
 enum Role {
-    ADMIN,
     USER,
     GREEN_POINT,
     TRANSPORTER,
     RECYCLING_UNIT,
-    ENV_CONTROLLER
+    ENV_CONTROLLER,
+    ADMIN
 }
 
 /// @dev On-chain identity record — only the fields needed for access control and auditing. Personal data

@@ -10,6 +10,7 @@ contract EWasteTracker {
 
     error ZeroAddress();
     error AlreadyRegistered(address userAddress);
+    error NotRegistered(address userAddress);
     error Unauthorized(address caller, Role required);
 
     modifier onlyRole(Role required) {
@@ -54,5 +55,13 @@ contract EWasteTracker {
 
     function getUser(address userAddress) external view returns (User memory) {
         return users[userAddress];
+    }
+
+    function deactivateUser(address userAddress) external onlyRole(Role.ADMIN) {
+        if (users[userAddress].ethAddress == address(0)) {
+            revert NotRegistered(userAddress);
+        }
+
+        users[userAddress].isActive = false;
     }
 }
