@@ -86,6 +86,17 @@ contract EWasteTrackerTest is Test {
         tracker.deactivateUser(makeAddr("bob"));
     }
 
+    function test_ActivateUser() public {
+        address user = makeAddr("alice");
+        tracker.registerUser(user, Role.USER);
+        tracker.deactivateUser(user);
+
+        tracker.activateUser(user);
+
+        User memory alice = tracker.getUser(user);
+        assertTrue(alice.isActive);
+    }
+
     // -------------------------------------------------------------------------
     // Device domain
     // -------------------------------------------------------------------------

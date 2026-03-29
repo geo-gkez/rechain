@@ -159,6 +159,10 @@ contract EWasteTracker {
         users[userAddress].isActive = false;
     }
 
+    function activateUser(address userAddress) external onlyRole(Role.ADMIN) registeredUser(userAddress) {
+        users[userAddress].isActive = true;
+    }
+
     // -------------------------------------------------------------------------
     // Device domain
     // -------------------------------------------------------------------------
