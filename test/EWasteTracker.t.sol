@@ -13,6 +13,9 @@ contract EWasteTrackerTest is Test {
         tracker = new EWasteTracker();
         tracker.registerUser(makeAddr("mary_from_set_up"), Role.GREEN_POINT);
         tracker.registerUser(makeAddr("laura_from_set_up"), Role.USER);
+        tracker.registerUser(makeAddr("tom_from_set_up"), Role.TRANSPORTER);
+        tracker.registerUser(makeAddr("rachel_from_set_up"), Role.RECYCLING_UNIT);
+        tracker.registerUser(makeAddr("emma_from_set_up"), Role.ENV_CONTROLLER);
     }
 
     function test_DeployerIsAdmin() public view {
@@ -119,5 +122,13 @@ contract EWasteTrackerTest is Test {
     function test_DeviceNotFound() public {
         vm.expectRevert(abi.encodeWithSelector(EWasteTracker.DeviceNotFound.selector, "SN000000"));
         tracker.getDevice("SN000000");
+    }
+
+    function test_CollectDevice() public {
+        vm.prank(makeAddr("laura_from_set_up"));
+        string memory serialNumber = "SN123456";
+        tracker.registerDevice(serialNumber, Category.MOBILE, RiskLevel.LOW, Condition.FUNCTIONAL);
+        vm.prank(makeAddr("tom_from_set_up"));
+        tracker.collectDevice(serialNumber);
     }
 }

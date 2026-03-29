@@ -57,6 +57,7 @@ enum ProcessingOutcome {
 struct Device {
     uint256 deviceId;
     string serialNumber;
+    uint256 registeredAt;
     Category category;
     RiskLevel risk;
     Condition condition;

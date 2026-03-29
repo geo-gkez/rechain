@@ -114,6 +114,7 @@ contract EWasteTracker {
         devices[deviceId] = Device({
             deviceId: deviceId,
             serialNumber: serialNumber,
+            registeredAt: block.timestamp,
             category: category,
             risk: riskLevel,
             lifecycleState: LifecycleState.REGISTERED,
@@ -121,7 +122,7 @@ contract EWasteTracker {
             currentCustodian: msg.sender,
             designatedRecycler: address(0),
             condition: condition,
-            disposalAt: block.timestamp,
+            disposalAt: 0,
             processing: ProcessingOutcome.NONE
         });
 
@@ -137,4 +138,6 @@ contract EWasteTracker {
         }
         return devices[deviceId];
     }
+
+    function collectDevice(string memory serialNumber) external {}
 }
